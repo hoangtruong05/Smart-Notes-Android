@@ -83,7 +83,7 @@ object AppModule {
             if (baseUrl.contains("10.0.2.2") && !isEmulator()) {
                 // Nếu chạy trên máy thật nhưng config là localhost của giả lập, 
                 // tự động chuyển sang IP máy tính của bạn trong mạng LAN
-                baseUrl = baseUrl.replace("10.0.2.2", "192.168.1.167")
+                baseUrl = baseUrl.replace("10.0.2.2", "192.168.0.102")
             }
 
             val httpUrl = baseUrl.toHttpUrlOrNull()
