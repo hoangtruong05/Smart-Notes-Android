@@ -1,147 +1,147 @@
-# AI Notes App
+# Smart Notes Android (AI Notes App)
 
-An Android note-taking application with productivity features and
-AI-assisted text processing. The project is built with Kotlin and
-Jetpack Compose, with a separate Spring Boot microservice used for
-AI-related functionality.
+An intelligent Android note-taking and task management application with AI-assisted text processing, weather awareness, and automated reminders. Built with Kotlin and Jetpack Compose (MVVM + Clean Architecture), integrated with a separate Node.js/TypeScript backend microservice (`Smart-Notes-Backend-AI`) for AI capabilities.
 
-**Repository:**
-[Android_ToDO](https://github.com/Tung126Newbie/Android_ToDO)
+**Repositories:**
+* **Android App:** [Smart-Notes-Android](https://github.com/hoangtruong05/Smart-Notes-Android)
+* **Backend AI Service:** [Smart-Notes-Backend-AI](https://github.com/hoangtruong05/Smart-Notes-Backend-AI)
 
 ## Overview
 
-AI Notes App is a personal Android project focused on making note-taking
-and everyday organization easier. It combines core note-management
-features with additional tools such as text summarization, weather
-suggestions, and alarms.
+Smart Notes Android is a personal productivity application designed to simplify note-taking and daily schedule organization. Built with an offline-first architecture using Room Database, it combines core note management with smart AI summarization, key-point extraction, weather-aware outdoor suggestions, and reliable background alarms.
 
-The Android application communicates with a separately running backend
-service for AI-related features. The backend must be available and
-correctly configured for those features to work.
+The Android application communicates with a separately running Node.js backend service ([Smart-Notes-Backend-AI](https://github.com/hoangtruong05/Smart-Notes-Backend-AI)) powered by Google Gemini API for AI-related features.
 
 ## Features
 
--   **Note management:** Create, view, update, and delete notes (CRUD).
--   **Note search:** Find saved notes.
--   **Text summarization:** Request AI-assisted summaries of text
-    through the backend service.
--   **Weather suggestions:** Get weather-related suggestions.
--   **Alarm management:** Set alarms/reminders from the application.
+* **Note Management (CRUD):** Create, view, edit, and organize notes locally with offline-first support.
 
-> **Backend note:** AI-assisted features depend on a separate Spring
-> Boot microservice. They may not work when that service is stopped,
-> unreachable, or configured with an incorrect base URL. Core app
-> features that do not depend on the service can be used independently,
-> subject to the current implementation.
+* **Undo / Redo History:** Automatic state history stack allowing users to revert or redo text changes effortlessly while editing.
+
+* **Smart Search & Sorting:** Instant accent-insensitive Vietnamese/English search across titles and content, plus flexible sorting (Custom, Newest, A–Z, Upcoming Reminders).
+
+* **AI Assistant:** Summarize notes, extract key points, get reminder suggestions, and rewrite content cleanly via the AI backend service.
+
+* **Weather-Aware Suggestions:** Automatically detect outdoor intents in notes and fetch local weather forecasts via Open-Meteo API based on user location.
+
+* **Alarm & Reminder Management:** Schedule one-time or weekly notifications and alarms using `AlarmManager` and `WorkManager`.
+
+* **Trash Bin (Soft Delete):** Safely move deleted notes to Trash, restore them with active reminders, or permanently delete them.
+
+> **Backend Note:** AI-assisted features depend on the separate Node.js/Express backend service (`Smart-Notes-Backend-AI`) running on port `11434`. Core offline note, search, alarm, and trash features work independently even when the backend service is offline.
 
 ## Tech Stack
 
 ### Android
 
--   Kotlin
--   Android SDK
--   Jetpack Compose and Material 3
--   AndroidX ViewModel and Lifecycle
--   Kotlin Coroutines and Flow
--   Room
--   Hilt for dependency injection
--   Retrofit and OkHttp for networking
--   DataStore
--   WorkManager
--   Google Play Services Location
+* **Language:** Kotlin
 
-### Backend
+* **UI:** Jetpack Compose & Material 3
 
--   Java
--   Spring Boot
--   REST API
+* **Architecture:** MVVM + Clean Architecture (Data, Domain, Presentation)
 
-The backend is maintained and run separately from this Android
-repository.
+* **Asynchronous:** Kotlin Coroutines & StateFlow
+
+* **Local Storage:** Room Database (SQLite) & Jetpack DataStore
+
+* **Dependency Injection:** Dagger Hilt
+
+* **Networking:** Retrofit & OkHttp (with custom Cleartext Network Security Config)
+
+* **Background Tasks & Location:** WorkManager, AlarmManager, Google Play Services Location
+
+### Backend ([Smart-Notes-Backend-AI](https://github.com/hoangtruong05/Smart-Notes-Backend-AI))
+
+* **Runtime & Language:** Node.js, TypeScript, Express
+
+* **AI Integration:** Google Generative AI SDK (`gemini-3.5-flash-lite`) & OpenRouter fallback
+
+* **API Docs:** Swagger UI (`/api-docs`)
 
 ## Requirements
 
-The project configuration currently specifies:
+* Android Studio (supporting Android Gradle Plugin in `gradle/libs.versions.toml`)
 
--   Android Studio with support for the project's Android Gradle Plugin
--   JDK 17
--   Android SDK 36
--   Minimum Android version: Android 7.0 (API 24)
--   An Android emulator or physical Android device
+* JDK 17
 
-> Gradle and plugin versions are defined in the project-level Gradle
-> files and `gradle/libs.versions.toml`. Use the Gradle wrapper included
-> in this repository rather than installing a separate Gradle version.
+* Android SDK 36
+
+* Minimum Android version: Android 7.0 (API 24)
+
+* An Android emulator or physical Android device
+
+> Gradle and plugin versions are defined in the project-level Gradle files and `gradle/libs.versions.toml`. Use the included Gradle wrapper (`gradlew` / `gradlew.bat`) rather than installing a separate Gradle version.
 
 ## Getting Started
 
-### 1. Clone the repository
+### 1. Clone the repositories
 
-``` bash
-git clone https://github.com/Tung126Newbie/Android_ToDO.git
-cd Android_ToDO
+```bash
+# Clone the Android application
+git clone https://github.com/hoangtruong05/Smart-Notes-Android.git
+cd Smart-Notes-Android
+
+# Clone the Backend AI service (in a separate directory)
+git clone https://github.com/hoangtruong05/Smart-Notes-Backend-AI.git
 ```
 
-### 2. Open the project
+### 2. Open the Android project
 
-1.  Launch Android Studio.
-2.  Select **Open** and choose the cloned `Android_ToDO` folder.
-3.  Allow Android Studio to sync the Gradle project.
-4.  Install any Android SDK components requested by Android Studio.
+1. Launch Android Studio.
 
-### 3. Configure the backend (for AI-related features)
+2. Select **Open** and choose the cloned `Smart-Notes-Android` folder.
 
-1.  Start the Spring Boot microservice on a machine reachable by the
-    Android device or emulator.
-2.  Find the API base URL setting used by the Android app's networking
-    configuration.
-3.  Set that base URL to the address and port where the backend is
-    running.
-4.  Make sure the Android device/emulator can reach that address.
-5.  Start the backend before testing AI-assisted features.
+3. Allow Android Studio to sync the Gradle project.
 
-**Important:** `localhost` inside an Android emulator refers to the
-emulator itself, not the host computer. If the backend runs on the
-development computer, use the appropriate host address for your emulator
-or network setup. For a physical device, use the computer's reachable
-LAN IP address and ensure both devices can communicate.
+4. Install any Android SDK components requested by Android Studio.
 
-The exact backend URL, port, and configuration key depend on the Spring
-Boot service and the current Android source configuration; do not commit
-private keys, passwords, or other secrets to GitHub.
+### 3. Configure & run the backend (`Smart-Notes-Backend-AI`)
+
+1. Navigate to the `Smart-Notes-Backend-AI` folder, install dependencies (`npm install`), configure `GEMINI_API_KEY` in `.env`, and start the server (`npm run dev`, default port `11434`).
+
+2. Update the backend base URL in `app/src/main/java/com/example/simplenotes/data/remote/ai/RetrofitClient.kt`:
+
+   * For **Android Emulator**: use `http://10.0.2.2:11434/`
+
+   * For **Physical Device** (same Wi-Fi network): use your computer's LAN IPv4 address, e.g., `http://192.168.0.102:11434/`
+
+3. Ensure your LAN IP is permitted in `app/src/main/res/xml/network_security_config.xml` for local HTTP traffic.
+
+**Important:** `localhost` inside an Android emulator refers to the emulator itself, not the host computer. For a physical device, use the computer's reachable LAN IP address and ensure both devices are connected to the same network.
+
+> **Security Reminder:** Never commit `.env` files, API keys, passwords, or private credentials to GitHub.
 
 ### 4. Build and run the Android app
 
-1.  Select an emulator or connect an Android device with USB debugging
-    enabled.
-2.  Choose the `app` run configuration in Android Studio.
-3.  Click **Run**.
+1. Select an emulator or connect an Android device with USB debugging enabled.
 
-You can also build from the project root using the Gradle wrapper:
+2. Choose the `app` run configuration in Android Studio and click **Run**.
+
+You can also build a debug APK from the project root using the Gradle wrapper:
 
 **Windows PowerShell**
 
-``` powershell
+```powershell
 .\gradlew.bat assembleDebug
 ```
 
 **macOS / Linux**
 
-``` bash
+```bash
 ./gradlew assembleDebug
 ```
 
-The debug APK is normally generated under:
+The generated debug APK will be located at:
 
-``` text
+```text
 app/build/outputs/apk/debug/
 ```
 
 ## Repository Structure
 
-``` text
-Android_ToDO/
-├── app/                    # Android application source and resources
+```text
+Smart-Notes-Android/
+├── app/                    # Android application source code and resources
 ├── gradle/                 # Gradle wrapper and version catalog
 ├── build.gradle.kts        # Root Gradle build configuration
 ├── settings.gradle.kts     # Gradle project settings
@@ -152,24 +152,19 @@ Android_ToDO/
 
 ## Current Project Status
 
-The Android application includes note management, search, alarm, and
-additional productivity features. AI-related functionality is
-implemented as an integration with a separate Spring Boot service and
-requires that service to be running and correctly configured.
+The Android application includes note management, Undo/Redo history, smart search, sorting, trash bin, alarm scheduling, weather integration, and AI-assisted note processing. AI functionality communicates with the separately maintained Node.js backend service ([Smart-Notes-Backend-AI](https://github.com/hoangtruong05/Smart-Notes-Backend-AI)).
 
-This repository contains the Android project. The backend service is
-maintained separately.
+## Authors
 
-## Author
+- **Hoàng Trường** – GitHub: [@hoangtruong05](https://github.com/hoangtruong05)
+- **Phát Nguyễn**
+- **Văn Tiệp**
+- **Anh Tuấn**
 
-**Tùng Nguyễn**
+### Repositories
+- **Android App:** [Smart-Notes-Android](https://github.com/hoangtruong05/Smart-Notes-Android)
+- **Backend AI Service:** [Smart-Notes-Backend-AI](https://github.com/hoangtruong05/Smart-Notes-Backend-AI)
 
--   GitHub: [@Tung126Newbie](https://github.com/Tung126Newbie)
--   Project:
-    [Android_ToDO](https://github.com/Tung126Newbie/Android_ToDO)
+---
 
-------------------------------------------------------------------------
-
-This project was developed as a personal learning project to practice
-Android application development, Kotlin, Jetpack Compose, local data
-management, and REST API integration.
+*This project was developed as a team mobile application development project to practice Android development, Kotlin, Jetpack Compose, local data management, and REST API integration.*
