@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -108,37 +109,6 @@ fun NoteListScreen(
             focusManager.clearFocus()
         }
     }
-
-    // Animations cho FAB - Sử dụng chung một spec để đồng bộ
-    val fabAnimationSpec = spring<Float>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow
-    )
-    val fabDpAnimationSpec = spring<androidx.compose.ui.unit.Dp>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow
-    )
-
-    val fabScale by animateFloatAsState(
-        targetValue = if (isFabCompact) 1.1f else 1f,
-        animationSpec = fabAnimationSpec,
-        label = "fabScale"
-    )
-    val fabVerticalOffset by animateDpAsState(
-        targetValue = if (isFabCompact) (-12).dp else 0.dp,
-        animationSpec = fabDpAnimationSpec,
-        label = "fabOffset"
-    )
-    val fabHorizontalPadding by animateDpAsState(
-        targetValue = if (isFabCompact) 16.dp else 20.dp,
-        animationSpec = fabDpAnimationSpec,
-        label = "fabHorizontalPadding"
-    )
-    val fabCornerRadius by animateDpAsState(
-        targetValue = if (isFabCompact) 28.dp else 20.dp,
-        animationSpec = fabDpAnimationSpec,
-        label = "fabCorner"
-    )
 
     // State cho kéo thả item
     var draggedNote by remember { mutableStateOf<Note?>(null) }
@@ -237,54 +207,148 @@ fun NoteListScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding(),
-                    color = if (isDark) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                    shadowElevation = if (isSearchFocused) 8.dp else 2.dp
+                    color = MaterialTheme.colorScheme.background,
+                    shadowElevation = if (offsetY.value < 0) 4.dp else 0.dp
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 20.dp, vertical = 16.dp)
                     ) {
-                        // Thanh Tìm kiếm (Search Bar) - Co giãn tự động
-                        val searchBgColor = if (isDark) 
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                        else 
+                        // Tiêu đề & Nút Menu (Profile)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(
+                                    text = if (appLanguage == AppLanguage.VIETNAMESE) "Xin chào!" else "Hello!",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = if (appLanguage == AppLanguage.VIETNAMESE) "Ghi chú của bạn" else "Your Notes",
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                            }
+                            
+                            // Nút Menu
+                            Box {
+                                IconButton(
+                                    onClick = { showMainMenu = true },
+                                    modifier = Modifier
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), CircleShape)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Settings,
+                                        contentDescription = "Menu",
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+
+                                DropdownMenu(
+                                    expanded = showMainMenu,
+                                    onDismissRequest = { showMainMenu = false },
+                                    modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                                ) {
+                                    // Section: Sắp xếp
+                                    Text(
+                                        text = if (appLanguage == AppLanguage.VIETNAMESE) "  Sắp xếp theo" else "  Sort by",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp)
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Tùy chỉnh" else "Custom") },
+                                        onClick = { viewModel.setSortType(SortType.CUSTOM); showMainMenu = false },
+                                        leadingIcon = { if (sortType == SortType.CUSTOM) Icon(Icons.Default.Check, null) }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Mới nhất" else "Newest") },
+                                        onClick = { viewModel.setSortType(SortType.CREATED_NEWEST); showMainMenu = false },
+                                        leadingIcon = { if (sortType == SortType.CREATED_NEWEST) Icon(Icons.Default.Check, null) }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("A-Z") },
+                                        onClick = { viewModel.setSortType(SortType.A_Z); showMainMenu = false },
+                                        leadingIcon = { if (sortType == SortType.A_Z) Icon(Icons.Default.Check, null) }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Báo thức gần nhất" else "Reminder soonest") },
+                                        onClick = { viewModel.setSortType(SortType.REMINDER_SOON); showMainMenu = false },
+                                        leadingIcon = { if (sortType == SortType.REMINDER_SOON) Icon(Icons.Default.Check, null) }
+                                    )
+
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                                    // Section: Cài đặt & Tùy chọn
+                                    Text(
+                                        text = if (appLanguage == AppLanguage.VIETNAMESE) "  Ứng dụng" else "  App settings",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp)
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Chủ đề" else "Theme") },
+                                        onClick = { showThemeDialog = true; showMainMenu = false },
+                                        leadingIcon = { Icon(Icons.Default.Palette, null) }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Ngôn ngữ" else "Language") },
+                                        onClick = { showLanguageDialog = true; showMainMenu = false },
+                                        leadingIcon = { Icon(Icons.Default.Language, null) }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Thùng rác" else "Trash") },
+                                        onClick = { navController.navigate("trash"); showMainMenu = false },
+                                        leadingIcon = { Icon(Icons.Default.Delete, null) }
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Thanh Tìm kiếm (Search Bar) - Hiển thị dạng viên thuốc (Pill shape)
+                        val searchBgColor = if (isDark)
+                            MaterialTheme.colorScheme.surface
+                        else
                             Color.White
-                        
+
                         TextField(
                             value = searchQuery,
                             onValueChange = { viewModel.setSearchQuery(it) },
-                            placeholder = { 
+                            placeholder = {
                                 Text(
                                     text = if (appLanguage == AppLanguage.VIETNAMESE) "Tìm kiếm ghi chú..." else "Search notes...",
                                     style = MaterialTheme.typography.bodyLarge
-                                ) 
+                                )
                             },
                             modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(searchBgColor)
-                                .onFocusChanged { isSearchFocused = it.isFocused }
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isSearchFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                    shape = RoundedCornerShape(24.dp)
-                                ),
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp)
+                                .shadow(
+                                    elevation = if (isSearchFocused) 8.dp else 2.dp,
+                                    shape = RoundedCornerShape(26.dp)
+                                )
+                                .background(searchBgColor, RoundedCornerShape(26.dp))
+                                .onFocusChanged { isSearchFocused = it.isFocused },
                             colors = TextFieldDefaults.colors(
-                                focusedContainerColor = searchBgColor,
-                                unfocusedContainerColor = searchBgColor,
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
                                 focusedIndicatorColor = Color.Transparent,
                                 unfocusedIndicatorColor = Color.Transparent,
                                 cursorColor = MaterialTheme.colorScheme.primary
                             ),
-                            leadingIcon = { 
+                            leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Default.Search, 
+                                    imageVector = Icons.Default.Search,
                                     contentDescription = null,
                                     tint = if (isSearchFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                ) 
+                                )
                             },
                             trailingIcon = {
                                 if (searchQuery.isNotEmpty() || isSearchFocused) {
@@ -304,106 +368,30 @@ fun NoteListScreen(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() })
                         )
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        // Nút Menu tổng hợp duy nhất
-                        Box {
-                            IconButton(onClick = { showMainMenu = true }) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert, 
-                                    contentDescription = "Menu",
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            
-                            DropdownMenu(
-                                expanded = showMainMenu,
-                                onDismissRequest = { showMainMenu = false }
-                            ) {
-                                // Section: Sắp xếp
-                                Text(
-                                    text = if (appLanguage == AppLanguage.VIETNAMESE) "  Sắp xếp theo" else "  Sort by",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp)
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Tùy chỉnh" else "Custom") },
-                                    onClick = { viewModel.setSortType(SortType.CUSTOM); showMainMenu = false },
-                                    leadingIcon = { if (sortType == SortType.CUSTOM) Icon(Icons.Default.Check, null) }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Mới nhất" else "Newest") },
-                                    onClick = { viewModel.setSortType(SortType.CREATED_NEWEST); showMainMenu = false },
-                                    leadingIcon = { if (sortType == SortType.CREATED_NEWEST) Icon(Icons.Default.Check, null) }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("A-Z") },
-                                    onClick = { viewModel.setSortType(SortType.A_Z); showMainMenu = false },
-                                    leadingIcon = { if (sortType == SortType.A_Z) Icon(Icons.Default.Check, null) }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Báo thức gần nhất" else "Reminder soonest") },
-                                    onClick = { viewModel.setSortType(SortType.REMINDER_SOON); showMainMenu = false },
-                                    leadingIcon = { if (sortType == SortType.REMINDER_SOON) Icon(Icons.Default.Check, null) }
-                                )
-                                
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                                
-                                // Section: Cài đặt & Tùy chọn
-                                Text(
-                                    text = if (appLanguage == AppLanguage.VIETNAMESE) "  Ứng dụng" else "  App settings",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp)
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Chủ đề" else "Theme") },
-                                    onClick = { showThemeDialog = true; showMainMenu = false },
-                                    leadingIcon = { Icon(Icons.Default.Palette, null) }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Ngôn ngữ" else "Language") },
-                                    onClick = { showLanguageDialog = true; showMainMenu = false },
-                                    leadingIcon = { Icon(Icons.Default.Language, null) }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Thùng rác" else "Trash") },
-                                    onClick = { navController.navigate("trash"); showMainMenu = false },
-                                    leadingIcon = { Icon(Icons.Default.Delete, null) }
-                                )
-                            }
-                        }
                     }
                 }
             },
             floatingActionButton = {
                 AnimatedVisibility(
-                    visible = !isDragging,
-                    enter = scaleIn() + fadeIn(),
-                    exit = scaleOut() + fadeOut()
+                    visible = !isDragging && !isKeyboardVisible,
+                    enter = slideInVertically(initialOffsetY = { it * 2 }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { it * 2 }) + fadeOut()
                 ) {
                     val primaryColor = MaterialTheme.colorScheme.primary
                     val secondaryColor = MaterialTheme.colorScheme.secondary
-                    
+
                     Box(
                         modifier = Modifier
                             .imePadding()
-                            .padding(bottom = 32.dp, end = 16.dp)
-                            .offset(y = fabVerticalOffset)
-                            .graphicsLayer {
-                                scaleX = fabScale
-                                scaleY = fabScale
-                            }
-                            .height(56.dp)
+                            .padding(bottom = 24.dp)
+                            .height(64.dp) 
                             .shadow(
                                 elevation = 12.dp,
-                                shape = RoundedCornerShape(fabCornerRadius),
+                                shape = RoundedCornerShape(32.dp),
                                 ambientColor = primaryColor.copy(alpha = 0.5f),
                                 spotColor = primaryColor
                             )
-                            .clip(RoundedCornerShape(fabCornerRadius))
+                            .clip(RoundedCornerShape(32.dp))
                             .background(
                                 brush = Brush.linearGradient(
                                     colors = listOf(primaryColor, secondaryColor)
@@ -413,41 +401,28 @@ fun NoteListScreen(
                                 focusManager.clearFocus()
                                 viewModel.clearCurrentNote()
                                 navController.navigate("edit")
-                            }
-                            .animateContentSize(
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMediumLow
-                                )
-                            ),
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = fabHorizontalPadding)
+                            modifier = Modifier.padding(horizontal = 24.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Add, 
+                                imageVector = Icons.Default.Add,
                                 contentDescription = null,
-                                tint = Color.White
+                                tint = Color.White,
+                                modifier = Modifier.size(28.dp) 
                             )
-                            AnimatedVisibility(
-                                visible = !isFabCompact,
-                                enter = fadeIn() + expandHorizontally(expandFrom = Alignment.Start),
-                                exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = if (appLanguage == AppLanguage.VIETNAMESE) "Tạo mới" else "Create",
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (appLanguage == AppLanguage.VIETNAMESE) "Tạo mới" else "Create",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
@@ -775,14 +750,17 @@ fun NoteItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp), 
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = elevation,
+            pressedElevation = elevation + 4.dp
+        ),
         border = androidx.compose.foundation.BorderStroke(
-            1.dp, 
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+            width = 1.dp, 
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f) // Border sắc nét hơn một chút
         )
     ) {
         Column {
@@ -793,63 +771,58 @@ fun NoteItem(
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(120.dp)
-                        .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
+                        .height(140.dp) 
+                        .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
                     contentScale = ContentScale.Crop // Crop center tự động
                 )
             }
 
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(20.dp)) { 
+                // Header của Thẻ: Ngày tháng & Icon báo thức
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = DateUtils.formatDate(note.updatedAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    
+                    if (note.reminders.isNotEmpty()) {
+                        Icon(
+                            imageVector = Icons.Default.Alarm,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+                
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Tiêu đề
                 if (note.title.isNotBlank()) {
                     Text(
                         text = note.title,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 
+                // Nội dung tóm tắt
                 if (cleanContent.isNotBlank()) {
                     Text(
                         text = cleanContent,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        maxLines = if (firstImageUri != null) 3 else 8, // Giảm dòng nếu có ảnh
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        maxLines = if (firstImageUri != null) 3 else 6, 
                         overflow = TextOverflow.Ellipsis
                     )
-                }
-                
-                if (note.reminders.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        note.reminders.sortedBy { it.time }.forEach { reminder ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Alarm,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = DateUtils.formatReminderTime(reminder.time),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
-                    }
                 }
             }
         }

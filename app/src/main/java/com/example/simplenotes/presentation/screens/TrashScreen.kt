@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -56,12 +57,13 @@ fun TrashScreen(
                 },
                 actions = {
                     if (hasDeletedNotes) {
-                        IconButton(onClick = { showClearAllConfirm = true }) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteSweep,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
+                        TextButton(
+                            onClick = { showClearAllConfirm = true },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        ) {
+                            Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (isVietnamese) "Dọn sạch" else "Empty")
                         }
                     }
                 },
@@ -88,8 +90,8 @@ fun TrashScreen(
                     columns = StaggeredGridCells.Fixed(2),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalItemSpacing = 12.dp
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalItemSpacing = 16.dp
                 ) {
                     items(
                         items = deletedNotes, 
@@ -112,7 +114,14 @@ fun TrashScreen(
     if (noteToDeletePermanently != null) {
         AlertDialog(
             onDismissRequest = { noteToDeletePermanently = null },
-            title = { Text(if (isVietnamese) "Xóa vĩnh viễn?" else "Delete permanently?") },
+            modifier = Modifier.fillMaxWidth(0.9f),
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.DeleteForever, null, tint = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (isVietnamese) "Xóa vĩnh viễn?" else "Delete permanently?", style = MaterialTheme.typography.titleLarge)
+                }
+            },
             text = { Text(if (isVietnamese) "Ghi chú này sẽ bị xóa hoàn toàn khỏi thiết bị." else "This note will be completely removed from the device.") },
             confirmButton = {
                 Button(
@@ -120,14 +129,19 @@ fun TrashScreen(
                         noteToDeletePermanently?.let { viewModel.permanentlyDeleteNote(it) }
                         noteToDeletePermanently = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    shape = RoundedCornerShape(12.dp)
                 ) { Text(if (isVietnamese) "Xóa" else "Delete") }
             },
             dismissButton = {
-                TextButton(onClick = { noteToDeletePermanently = null }) { 
+                OutlinedButton(
+                    onClick = { noteToDeletePermanently = null },
+                    shape = RoundedCornerShape(12.dp)
+                ) { 
                     Text(if (isVietnamese) "Hủy" else "Cancel") 
                 }
-            }
+            },
+            shape = RoundedCornerShape(24.dp)
         )
     }
 
@@ -135,7 +149,14 @@ fun TrashScreen(
     if (showClearAllConfirm) {
         AlertDialog(
             onDismissRequest = { showClearAllConfirm = false },
-            title = { Text(if (isVietnamese) "Dọn sạch thùng rác?" else "Empty trash?") },
+            modifier = Modifier.fillMaxWidth(0.9f),
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.DeleteSweep, null, tint = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (isVietnamese) "Dọn sạch thùng rác?" else "Empty trash?", style = MaterialTheme.typography.titleLarge)
+                }
+            },
             text = { Text(if (isVietnamese) "Tất cả ghi chú trong thùng rác sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác." else "All notes in the trash will be permanently deleted. This action cannot be undone.") },
             confirmButton = {
                 Button(
@@ -143,14 +164,19 @@ fun TrashScreen(
                         viewModel.clearTrash()
                         showClearAllConfirm = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text(if (isVietnamese) "Tôi chắc chắn" else "I'm sure") }
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text(if (isVietnamese) "Dọn sạch" else "Empty Trash") }
             },
             dismissButton = {
-                TextButton(onClick = { showClearAllConfirm = false }) { 
+                OutlinedButton(
+                    onClick = { showClearAllConfirm = false },
+                    shape = RoundedCornerShape(12.dp)
+                ) { 
                     Text(if (isVietnamese) "Hủy" else "Cancel") 
                 }
-            }
+            },
+            shape = RoundedCornerShape(24.dp)
         )
     }
 }
@@ -186,29 +212,29 @@ fun TrashItem(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         border = androidx.compose.foundation.BorderStroke(
             1.dp, 
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
         )
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = note.title.ifBlank { if (isVietnamese) "(Không có tiêu đề)" else "(No title)" },
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = note.content,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 4,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -216,24 +242,28 @@ fun TrashItem(
             ) {
                 IconButton(
                     onClick = onRestore,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
                 ) {
                     Icon(
                         Icons.Default.Restore,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        contentDescription = "Khôi phục",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
                 IconButton(
                     onClick = onDeletePermanently,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f), CircleShape)
                 ) {
                     Icon(
                         Icons.Default.DeleteForever,
-                        contentDescription = null,
+                        contentDescription = "Xóa vĩnh viễn",
                         tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
