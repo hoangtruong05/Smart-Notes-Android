@@ -1,4 +1,3 @@
-// presentation/worker/NotificationWorker.kt
 package com.example.simplenotes.presentation.worker
 
 import android.app.NotificationChannel
@@ -8,52 +7,95 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.work.*
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import com.example.simplenotes.data.database.NoteDatabase
 import com.example.simplenotes.presentation.MainActivity
+import kotlinx.coroutines.flow.first
+import java.util.Calendar
 
-class NotificationWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
-    override fun doWork(): Result {
-        val noteId = inputData.getLong("note_id", 0)
-        val title = inputData.getString("title") ?: "Ghi chú"
+import com.example.simplenotes.data.database.NoteEntity
+import kotlinx.serialization.json.Json
+import com.example.simplenotes.domain.model.Reminder
 
-        showNotification(noteId, title)
+// Sử dụng CoroutineWorker để có thể truy cập Database (suspend function) chạy nền
+class NotificationWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val database = NoteDatabase.getInstance(applicationContext)
+        val notes: List<NoteEntity> = database.noteDao().getAllNotes().first() // Lấy dữ liệu 1 lần
+        
+        // Lấy thời gian bắt đầu và kết thúc của ngày hôm nay
+        val calendar = Calendar.getInstance()
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        val startOfDay = calendar.timeInMillis
+        
+        calendar.set(Calendar.HOUR_OF_DAY, 23)
+        calendar.set(Calendar.MINUTE, 59)
+        val endOfDay = calendar.timeInMillis
+
+        // Đếm xem hôm nay có bao nhiêu ghi chú có báo thức
+        var tasksToday = 0
+        notes.forEach { note ->
+            if (!note.isDeleted) {
+                // Parse chuỗi JSON thành List<Reminder>
+                val reminders = try {
+                    Json.decodeFromString<List<Reminder>>(note.remindersJson)
+                } catch (e: Exception) {
+                    emptyList<Reminder>()
+                }
+
+                val hasTaskToday = reminders.any { reminder ->
+                    reminder.time in startOfDay..endOfDay
+                }
+                if (hasTaskToday) tasksToday++
+            }
+        }
+
+        // Nếu có việc cần làm hôm nay, bắn thông báo nhắc nhở hằng ngày
+        if (tasksToday > 0) {
+            showDailySummaryNotification(tasksToday)
+        }
+
         return Result.success()
     }
 
-    private fun showNotification(noteId: Long, title: String) {
+    private fun showDailySummaryNotification(taskCount: Int) {
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channelId = "daily_reminder_channel"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                "reminder_channel",
-                "Nhắc nhở ghi chú",
-                NotificationManager.IMPORTANCE_HIGH
+                channelId,
+                "Nhắc nhở hằng ngày (Tổng hợp)",
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Thông báo khi đến thời gian hẹn"
+                description = "Thông báo tổng hợp các việc cần làm trong ngày"
             }
             notificationManager.createNotificationChannel(channel)
         }
 
         val intent = Intent(applicationContext, MainActivity::class.java).apply {
-            putExtra("note_id", noteId)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
+        
         val pendingIntent = PendingIntent.getActivity(
             applicationContext,
-            noteId.toInt(),
+            0,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(applicationContext, "reminder_channel")
-            .setSmallIcon(android.R.drawable.ic_menu_edit)
-            .setContentTitle("Nhắc nhở: $title")
-            .setContentText("Đã đến thời gian ghi chú này")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+        val notification = NotificationCompat.Builder(applicationContext, channelId)
+            .setSmallIcon(android.R.drawable.ic_menu_today)
+            .setContentTitle("Chào buổi sáng! ☕")
+            .setContentText("Hôm nay bạn có $taskCount ghi chú cần thực hiện.")
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .setColor(0xFF4361EE.toInt()) // Màu Primary của app
             .build()
 
-        notificationManager.notify(noteId.toInt(), notification)
+        notificationManager.notify(9999, notification) // ID cố định cho thông báo hằng ngày
     }
 }
