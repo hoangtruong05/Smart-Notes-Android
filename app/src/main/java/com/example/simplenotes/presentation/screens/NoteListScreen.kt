@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +79,8 @@ fun NoteListScreen(
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val appTheme by settingsViewModel.appTheme.collectAsStateWithLifecycle()
     val appLanguage by settingsViewModel.appLanguage.collectAsStateWithLifecycle()
+    val exportStatus by viewModel.exportStatus.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -107,6 +110,13 @@ fun NoteListScreen(
     LaunchedEffect(isKeyboardVisible) {
         if (!isKeyboardVisible) {
             focusManager.clearFocus()
+        }
+    }
+
+    LaunchedEffect(exportStatus) {
+        exportStatus?.let { msg ->
+            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+            viewModel.clearExportStatus()
         }
     }
 
@@ -305,6 +315,14 @@ fun NoteListScreen(
                                         text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Thùng rác" else "Trash") },
                                         onClick = { navController.navigate("trash"); showMainMenu = false },
                                         leadingIcon = { Icon(Icons.Default.Delete, null) }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (appLanguage == AppLanguage.VIETNAMESE) "Xuất dữ liệu (CSV)" else "Export to CSV") },
+                                        onClick = { 
+                                            viewModel.exportAllNotesToCsv(context)
+                                            showMainMenu = false 
+                                        },
+                                        leadingIcon = { Icon(Icons.Default.Download, null) }
                                     )
                                 }
                             }

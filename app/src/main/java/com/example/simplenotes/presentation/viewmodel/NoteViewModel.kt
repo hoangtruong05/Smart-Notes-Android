@@ -15,6 +15,7 @@ import com.example.simplenotes.util.CloudAiService
 import com.example.simplenotes.util.LocationService
 import com.example.simplenotes.util.StringUtils
 import com.example.simplenotes.util.WeatherService
+import com.example.simplenotes.util.CsvExporter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
@@ -89,6 +90,9 @@ class NoteViewModel @Inject constructor(
 
     private val _aiError = MutableStateFlow<String?>(null)
     val aiError: StateFlow<String?> = _aiError.asStateFlow()
+
+    private val _exportStatus = MutableStateFlow<String?>(null)
+    val exportStatus: StateFlow<String?> = _exportStatus.asStateFlow()
 
     private val _weatherData = MutableStateFlow<WeatherData?>(null)
     val weatherData: StateFlow<WeatherData?> = _weatherData.asStateFlow()
@@ -345,5 +349,24 @@ class NoteViewModel @Inject constructor(
         _aiResult.value = null
         _aiError.value = null
         _weatherData.value = null
+    }
+
+    fun exportAllNotesToCsv(context: android.content.Context) {
+        viewModelScope.launch {
+            _exportStatus.value = "Đang xuất dữ liệu..."
+            // Lấy tất cả ghi chú (cả ghi chú đang kích hoạt lẫn ghi chú đã xóa)
+            repository.getAllNotes().take(1).collect { allNotes ->
+                val resultPath = CsvExporter.exportNotesToCsv(context, allNotes)
+                if (resultPath != null) {
+                    _exportStatus.value = "Xuất thành công: $resultPath"
+                } else {
+                    _exportStatus.value = "Lỗi: Không thể xuất dữ liệu CSV!"
+                }
+            }
+        }
+    }
+
+    fun clearExportStatus() {
+        _exportStatus.value = null
     }
 }
