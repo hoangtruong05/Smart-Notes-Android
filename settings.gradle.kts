@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SimpleNotes"
+rootProject.name = "Smart Notes"
 include(":app")
