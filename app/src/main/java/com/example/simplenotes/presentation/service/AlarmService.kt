@@ -74,9 +74,9 @@ class AlarmService : Service() {
             notificationManager.createNotificationChannel(channel)
         }
 
-        val contentIntent = Intent(this, MainActivity::class.java).apply {
+        val contentIntent = Intent(this, com.example.simplenotes.presentation.screens.AlarmActivity::class.java).apply {
             putExtra("note_id", noteId)
-            action = "OPEN_NOTE"
+            putExtra("title", title)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         
