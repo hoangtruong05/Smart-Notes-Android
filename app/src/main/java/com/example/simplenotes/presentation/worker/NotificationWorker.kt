@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
@@ -22,7 +23,11 @@ import com.example.simplenotes.domain.model.Reminder
 class NotificationWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val database = NoteDatabase.getInstance(applicationContext)
-        val notes: List<NoteEntity> = database.noteDao().getAllNotes().first() // Lấy dữ liệu 1 lần
+        Log.d("NotificationWorker", "WorkManager started running!")
+        // Dùng Dispatchers.IO để an toàn khi truy cập Database
+        val notes: List<NoteEntity> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            database.noteDao().getAllNotes().first() // Lấy dữ liệu 1 lần
+        }
         
         // Lấy thời gian bắt đầu và kết thúc của ngày hôm nay
         val calendar = Calendar.getInstance()
@@ -53,7 +58,8 @@ class NotificationWorker(context: Context, params: WorkerParameters) : Coroutine
         }
 
         // Nếu có việc cần làm hôm nay, bắn thông báo nhắc nhở hằng ngày
-        if (tasksToday > 0) {
+        Log.d("NotificationWorker", "Tasks found for today: $tasksToday")
+        if (tasksToday > 0) { // Đã trả lại logic chuẩn: Có task mới thông báo
             showDailySummaryNotification(tasksToday)
         }
 
@@ -90,10 +96,11 @@ class NotificationWorker(context: Context, params: WorkerParameters) : Coroutine
             .setSmallIcon(android.R.drawable.ic_menu_today)
             .setContentTitle("Chào buổi sáng! ☕")
             .setContentText("Hôm nay bạn có $taskCount ghi chú cần thực hiện.")
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT) // Đưa ưu tiên về mặc định, đỡ làm phiền
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
-            .setColor(0xFF4361EE.toInt()) // Màu Primary của app
+            .setColor(0xFF4361EE.toInt())
             .build()
 
         notificationManager.notify(9999, notification) // ID cố định cho thông báo hằng ngày

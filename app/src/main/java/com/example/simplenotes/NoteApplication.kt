@@ -17,10 +17,10 @@ class NoteApplication : Application() {
     }
 
     private fun setupDailyReminder() {
-        // Tính toán độ trễ (delay) từ lúc mở app cho đến đúng 8h00 sáng ngày hôm sau
+        // Tính toán độ trễ (delay) từ lúc mở app cho đến đúng 7h00 sáng ngày hôm sau
         val currentDate = Calendar.getInstance()
         val dueDate = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 8)
+            set(Calendar.HOUR_OF_DAY, 7) // Đặt lại thành 7 giờ sáng theo yêu cầu
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
         }
@@ -39,7 +39,7 @@ class NoteApplication : Application() {
         // Giao việc cho hệ thống WorkManager của Android
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "DailyReminderWork",
-            ExistingPeriodicWorkPolicy.UPDATE,
+            androidx.work.ExistingPeriodicWorkPolicy.UPDATE,
             dailyWorkRequest
         )
     }
